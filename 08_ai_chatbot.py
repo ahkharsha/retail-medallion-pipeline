@@ -3,8 +3,8 @@
 # MAGIC %md
 # MAGIC # Text-to-SQL Chatbot — Natural Language Data Queries
 # MAGIC 
-# MAGIC **How it works:** Type a question in English → Gemini converts it to SQL → Spark executes it → Results displayed.  
-# MAGIC **Powered by:** Google Gemini API + Spark SQL + Delta Lake
+# MAGIC **How it works:** Type a question in English → OpenAI converts it to SQL → Spark executes it → Results displayed.  
+# MAGIC **Powered by:** OpenAI API + Spark SQL + Delta Lake
 
 # COMMAND ----------
 
@@ -13,20 +13,20 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install google-generativeai --quiet
+# MAGIC %pip install openai --quiet
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Configuration
 # MAGIC 
-# MAGIC Get a free Gemini API key from: https://aistudio.google.com/apikey
+# MAGIC Get your OpenAI API key from: https://platform.openai.com/api-keys
 
 # COMMAND ----------
 
-import google.generativeai as genai
+from openai import OpenAI
 
-dbutils.widgets.text("gemini_api_key", "", "Gemini API Key")
+dbutils.widgets.text("openai_api_key", "", "OpenAI API Key")
 dbutils.widgets.text("user_question", "What is the average price for each price tier?", "Ask a question")
 
 # COMMAND ----------
@@ -78,12 +78,11 @@ print("Schema context loaded.")
 
 def ask_data(question, api_key):
     if not api_key:
-        return "Enter your Gemini API key in the widget above.", None
+        return "Enter your OpenAI API key in the widget above.", None
     
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel("gemini-2.0-flash")
+    client = OpenAI(api_key=api_key)
     
-    prompt = f"""You are a SQL expert. Convert the user's question into a valid Spark SQL query.
+    system_prompt = f"""You are a SQL expert. Convert the user's question into a valid Spark SQL query.
 
 RULES:
 1. Return ONLY the SQL query — no explanations, no markdown, no code fences.
@@ -96,19 +95,22 @@ RULES:
 8. Round numeric outputs to 2 decimal places.
 
 TABLE SCHEMAS:
-{schema_info}
-
-USER QUESTION: {question}
-
-SQL QUERY:"""
+{schema_info}"""
     
     try:
-        response = model.generate_content(prompt)
-        sql_query = response.text.strip()
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": question}
+            ],
+            temperature=0
+        )
+        sql_query = response.choices[0].message.content.strip()
         sql_query = sql_query.replace("```sql", "").replace("```", "").strip()
         return sql_query, None
     except Exception as e:
-        return None, f"Gemini API error: {str(e)}"
+        return None, f"OpenAI API error: {str(e)}"
 
 
 def execute_and_display(question, api_key):
@@ -151,7 +153,7 @@ def execute_and_display(question, api_key):
 # COMMAND ----------
 
 user_question = dbutils.widgets.get("user_question")
-api_key = dbutils.widgets.get("gemini_api_key")
+api_key = dbutils.widgets.get("openai_api_key")
 
 execute_and_display(user_question, api_key)
 
@@ -170,7 +172,7 @@ demo_questions = [
     "What is the price range for products rated 5 stars?",
 ]
 
-api_key = dbutils.widgets.get("gemini_api_key")
+api_key = dbutils.widgets.get("openai_api_key")
 
 if api_key:
     for i, q in enumerate(demo_questions, 1):
@@ -179,8 +181,8 @@ if api_key:
         print(f"{'='*70}\n")
         execute_and_display(q, api_key)
 else:
-    print("Enter your Gemini API key in the widget above to run the demo.")
-    print("Get a free key from: https://aistudio.google.com/apikey")
+    print("Enter your OpenAI API key in the widget above to run the demo.")
+    print("Get a key from: https://platform.openai.com/api-keys")
 
 # COMMAND ----------
 
