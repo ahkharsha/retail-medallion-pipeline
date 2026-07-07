@@ -213,27 +213,51 @@ print(f"Gold products table: {gold_count} rows")
 # COMMAND ----------
 
 import matplotlib.pyplot as plt
-
-fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-
-# Cluster scatter
 import seaborn as sns
+
+fig, axes = plt.subplots(2, 2, figsize=(16, 12))
+fig.suptitle("Gold Layer Dashboard", fontsize=18, fontweight="bold", y=0.98)
+
+# 1. Cluster scatter
 sns.scatterplot(
     data=pdf, x="price", y="star_rating", hue="cluster_label",
-    palette="viridis", s=100, alpha=0.7, ax=axes[0]
+    palette="viridis", s=100, alpha=0.7, ax=axes[0][0]
 )
-axes[0].set_title("K-Means Product Segmentation", fontsize=14)
-axes[0].set_xlabel("Price")
-axes[0].set_ylabel("Star Rating")
+axes[0][0].set_title("K-Means Product Segmentation", fontsize=13)
+axes[0][0].set_xlabel("Price")
+axes[0][0].set_ylabel("Star Rating")
 
-# Anomaly scatter
+# 2. Anomaly scatter
 colors = ["red" if a else "steelblue" for a in pdf["is_price_anomaly"]]
-axes[1].scatter(pdf["price"], pdf["star_rating"], c=colors, s=100, alpha=0.7)
-axes[1].set_title("Anomaly Detection (Red = Anomaly)", fontsize=14)
-axes[1].set_xlabel("Price")
-axes[1].set_ylabel("Star Rating")
+axes[0][1].scatter(pdf["price"], pdf["star_rating"], c=colors, s=100, alpha=0.7)
+axes[0][1].set_title("Anomaly Detection (Red = Anomaly)", fontsize=13)
+axes[0][1].set_xlabel("Price")
+axes[0][1].set_ylabel("Star Rating")
 
-plt.tight_layout()
+# 3. Tier breakdown bar chart
+tier_order = ["Budget", "Mid-Range", "Premium"]
+tier_colors = ["#4CAF50", "#FF9800", "#9C27B0"]
+tier_counts = pdf.groupby("price_tier").size().reindex(tier_order).fillna(0)
+tier_avg_prices = pdf.groupby("price_tier")["price"].mean().reindex(tier_order).fillna(0)
+
+bars = axes[1][0].bar(tier_order, tier_counts.values, color=tier_colors, edgecolor="#333", linewidth=1.2)
+axes[1][0].set_title("Product Count by Price Tier", fontsize=13)
+axes[1][0].set_ylabel("Count")
+for bar, count, avg in zip(bars, tier_counts.values, tier_avg_prices.values):
+    axes[1][0].text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.5,
+                    f"{int(count)}\navg £{avg:.0f}", ha="center", fontsize=9, fontweight="bold")
+
+# 4. Cluster distribution pie
+cluster_counts = pdf["cluster_label"].value_counts()
+axes[1][1].pie(
+    cluster_counts.values, labels=cluster_counts.index, autopct="%1.0f%%",
+    colors=["#81C784", "#64B5F6", "#FFB74D"], startangle=90,
+    textprops={"fontsize": 10, "fontweight": "bold"},
+    wedgeprops={"edgecolor": "#333", "linewidth": 1}
+)
+axes[1][1].set_title("ML Cluster Distribution", fontsize=13)
+
+plt.tight_layout(rect=[0, 0, 1, 0.96])
 display(plt)
 
 # COMMAND ----------
