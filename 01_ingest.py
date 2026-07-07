@@ -25,6 +25,7 @@
 
 # MAGIC %sql
 # MAGIC CREATE TABLE IF NOT EXISTS default.bronze_products (
+# MAGIC     product_id      STRING      COMMENT 'Surrogate key (UUID) — unique per product, flows through all layers',
 # MAGIC     product_title   STRING      COMMENT 'Raw product title as scraped from HTML',
 # MAGIC     raw_price       STRING      COMMENT 'Raw price string including currency symbols',
 # MAGIC     stock_status    STRING      COMMENT 'Raw stock availability text',
@@ -45,6 +46,7 @@
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime
+import uuid
 
 BASE_URL = "https://books.toscrape.com/catalogue/page-{}.html"
 PAGES_TO_SCRAPE = 5
@@ -66,6 +68,7 @@ for page in range(1, PAGES_TO_SCRAPE + 1):
     
     for product in soup.select("article.product_pod"):
         all_products.append({
+            "product_id": str(uuid.uuid4()),
             "product_title": product.select_one("h3 a")["title"],
             "raw_price": product.select_one("p.price_color").text,
             "stock_status": product.select_one("p.instock.availability").text.strip(),
@@ -89,6 +92,7 @@ from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from pyspark.sql.functions import current_timestamp
 
 bronze_schema = StructType([
+    StructField("product_id", StringType(), True),
     StructField("product_title", StringType(), True),
     StructField("raw_price", StringType(), True),
     StructField("stock_status", StringType(), True),

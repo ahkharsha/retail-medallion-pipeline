@@ -16,6 +16,7 @@
 
 # MAGIC %sql
 # MAGIC CREATE TABLE IF NOT EXISTS default.gold_products (
+# MAGIC     product_id              STRING      COMMENT 'Surrogate key (UUID) — FK to Bronze and Silver',
 # MAGIC     product_title           STRING      COMMENT 'Product name',
 # MAGIC     price                   DOUBLE      COMMENT 'Product price',
 # MAGIC     star_rating             DOUBLE      COMMENT 'Star rating (1-5)',
@@ -29,12 +30,12 @@
 # MAGIC     tier_product_count      INT         COMMENT 'Total products in this tier',
 # MAGIC     rank_in_tier            INT         COMMENT 'Price rank within tier (1 = most expensive)',
 # MAGIC     deviation_from_tier_avg DOUBLE      COMMENT 'Price minus tier average',
-# MAGIC     source_url              STRING      COMMENT 'FK: original scrape URL (backtrack to Bronze)',
-# MAGIC     ingested_at             TIMESTAMP   COMMENT 'FK: original ingestion timestamp (backtrack to Bronze)',
+# MAGIC     source_url              STRING      COMMENT 'Original scrape URL (backtrack to Bronze)',
+# MAGIC     ingested_at             TIMESTAMP   COMMENT 'Original ingestion timestamp (backtrack to Bronze)',
 # MAGIC     gold_processed_at       TIMESTAMP   COMMENT 'When this Gold record was created'
 # MAGIC )
 # MAGIC USING DELTA
-# MAGIC COMMENT 'Gold layer: Fully enriched product data with ML clusters, anomaly flags, and tier analytics. Self-contained for stakeholders.';
+# MAGIC COMMENT 'Gold layer: Fully enriched product data. product_id is the FK to trace back to Bronze/Silver.';
 
 # COMMAND ----------
 
@@ -145,7 +146,7 @@ from pyspark.sql.window import Window
 
 # Convert back to Spark for window functions
 gold_columns = [
-    "product_title", "price", "star_rating", "stock_status", "price_tier",
+    "product_id", "product_title", "price", "star_rating", "stock_status", "price_tier",
     "ml_cluster", "cluster_label", "is_price_anomaly", "anomaly_reason",
     "source_url", "ingested_at"
 ]
