@@ -16,6 +16,7 @@
 
 # MAGIC %sql
 # MAGIC CREATE TABLE IF NOT EXISTS default.silver_products (
+# MAGIC     product_id      STRING      COMMENT 'Surrogate key from Bronze (UUID)',
 # MAGIC     product_title   STRING      COMMENT 'Cleaned product title',
 # MAGIC     price           DOUBLE      COMMENT 'Numeric price after stripping currency symbols',
 # MAGIC     stock_status    STRING      COMMENT 'Cleaned stock availability status',
@@ -117,6 +118,7 @@ print(f"Validation: {valid_count} valid, {invalid_count} invalid")
 # COMMAND ----------
 
 silver_df = enriched_df.filter(col("is_valid") == True).select(
+    col("product_id"),
     col("product_title"),
     col("price"),
     col("stock_status"),
