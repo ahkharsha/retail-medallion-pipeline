@@ -1,6 +1,6 @@
 # Retail Medallion Pipeline
 
-End-to-end Bronze → Silver → Gold data pipeline on Databricks with ML-powered product segmentation and anomaly detection.
+Bronze → Silver → Gold data pipeline on Databricks using PySpark and Delta Lake over catalog data from `books.toscrape.com`, with K-Means segmentation and 2-sigma anomaly checks.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ Web Scraping → Bronze (Raw) → Silver (Clean) → Gold (Enriched + ML + Quali
 | `01_ingest` | Bronze | Scrapes books.toscrape.com, writes raw data to Delta |
 | `02_transform` | Silver | Cleans types, validates records, engineers price_tier |
 | `03_gold` | Gold | Aggregations + K-Means + anomaly detection + quality checks + insights |
-| `04_chatbot` | Utility | Text-to-SQL chatbot for querying Gold tables |
+| `04_chatbot` | Utility | Keyword-matched NL-to-SQL query notebook for Gold tables |
 
 ## Gold Table Design
 
